@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>魔法非洲鼓・找到你的節奏靈魂</title>
+    <style>
+        /* =========================================
+           全域變數與基礎設定 (溫暖部落與現代風格)
+           ========================================= */
+        :root {
+            --bg-cream: #FBF6F0;
+            --card-bg: #FFFFFF;
+            --text-dark: #2C221E;
+            --text-muted: #6B5B53;
+            --accent-orange: #D9532F;
+            --accent-orange-hover: #B84020;
+            --accent-gold: #D49B38;
+            --accent-green: #3A7D5C;
+            --shadow-soft: 0 12px 32px rgba(44, 34, 30, 0.08);
+            --shadow-hover: 0 16px 40px rgba(217, 83, 47, 0.18);
+            --radius-lg: 24px;
+            --radius-md: 16px;
+            --radius-pill: 999px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-cream);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(212, 155, 56, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(217, 83, 47, 0.1) 0%, transparent 40%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* =========================================
+           主容器與卡片設計
+           ========================================= */
+        .game-container {
+            width: 100%;
+            max-width: 680px;
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-soft);
+            padding: 36px 28px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(212, 155, 56, 0.25);
+        }
+
+        /* 頂部部落幾何裝飾條 */
+        .game-container::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: repeating-linear-gradient(
+                90deg,
+                var(--accent-orange) 0px,
+                var(--accent-orange) 24px,
+                var(--accent-gold) 24px,
+                var(--accent-gold) 48px,
+                var(--accent-green) 48px,
+                var(--accent-green) 72px
+            );
+        }
+
+        /* 畫面切換動畫 */
+        .screen {
+            display: none;
+            animation: fadeSlideIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* =========================================
+           開始畫面 (Intro Screen)
+           ========================================= */
+        .intro-header {
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(217, 83, 47, 0.12);
+            color: var(--accent-orange);
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            margin-bottom: 16px;
+            letter-spacing: 1px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            line-height: 1.3;
+            margin-bottom: 12px;
+            color: var(--text-dark);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        /* 互動非洲鼓 SVG */
+        .drum-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 16px 0 28px;
+        }
+
+        .interactive-drum {
+            width: 150px;
+            height: 150px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            filter: drop-shadow(0 12px 18px rgba(44, 34, 30, 0.18));
+            user-select: none;
+        }
+
+        .interactive-drum:hover {
+            transform: scale(1.04);
+        }
+
+        .interactive-drum.hit {
+            animation: drumBounce 0.2s cubic-bezier(0.25, 1.5, 0.5, 1);
+        }
+
+        @keyframes drumBounce {
+            0% { transform: scale(1); }
+            40% { transform: scale(0.92, 0.88); }
+            100% { transform: scale(1); }
+        }
+
+        .drum-hint {
+            font-size: 0.85rem;
+            color: var(--accent-gold);
+            font-weight: 600;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 音符飄浮效果 */
+        .ripple-note {
+            position: fixed;
+            pointer-events: none;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--accent-orange);
+            animation: floatUp 0.7s ease-out forwards;
+            z-index: 999;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.8); }
+            100% { opacity: 0; transform: translate(-50%, -120px) scale(1.4); }
+        }
+
+        /* =========================================
+           按鈕樣式
+           ========================================= */
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            max-width: 320px;
+            margin: 0 auto;
+            padding: 16px 28px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, var(--accent-orange), #E87038);
+            border: none;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(217, 83, 47, 0.3);
+            transition: all 0.25s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+            background: linear-gradient(135deg, var(--accent-orange-hover), var(--accent-orange));
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: #F4EFE9;
+            border: 1px solid #E2D9CE;
+            border-radius: var(--radius-pill);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: #E8DFD5;
+            color: var(--text-dark);
+        }
+
+        /* =========================================
+           測驗進度條與題目區
+           ========================================= */
+        .progress-wrapper {
+            margin-bottom: 24px;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #F0E8DE;
+            border-radius: var(--radius-pill);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-gold), var(--accent-orange));
+            border-radius: var(--radius-pill);
+            transition: width 0.4s ease;
+        }
+
+        .question-title {
+            font-size: 1.45rem;
+            line-height: 1.4;
+            margin-bottom: 20px;
+            color: var(--text-dark);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .option-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            width: 100%;
+            text-align: left;
+            padding: 18px 20px;
+            background: #FCF9F5;
+            border: 2px solid #EAE0D5;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .option-card:hover {
+            border-color: var(--accent-orange);
+            background: #FFF6F2;
+            transform: translateX(4px);
+        }
+
+        .option-icon {
+            font-size: 1.8rem;
+            flex-shrink: 0;
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #FFFFFF;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .option-content {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .option-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .option-desc {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .nav-actions {
+            margin-top: 24px;
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        /* =========================================
+           結果畫面 (Result Screen)
+           ========================================= */
+        .result-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .result-tag {
+            display: inline-block;
+            background: rgba(58, 125, 92, 0.12);
+            color: var(--accent-green);
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            margin-bottom: 10px;
+        }
+
+        .product-showcase {
+            background: #FCF9F5;
+            border: 2px solid var(--accent-gold);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .sale-sticker {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            background: var(--accent-orange);
+            color: #FFFFFF;
+            font-weight: 800;
+            font-size: 0.8rem;
+            padding: 8px 14px;
+            border-radius: var(--radius-pill);
+            box-shadow: 0 4px 12px rgba(217, 83, 47, 0.35);
+            transform: rotate(6deg);
+        }
+
+        .product-top {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .product-visual {
+            width: 88px;
+            height: 88px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.8rem;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+        }
+
+        .product-name {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            line-height: 1.35;
+        }
+
+        .price-box {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .price-sale {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--accent-orange);
+        }
+
+        .price-original {
+            font-size: 1rem;
+            color: #9A8C84;
+            text-decoration: line-through;
+        }
+
+        .reason-list {
+            background: #FFFFFF;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-top: 16px;
+            border: 1px solid #EAE0D5;
+        }
+
+        .reason-list h4 {
+            font-size: 0.92rem;
+            color: var(--accent-gold);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .reason-list ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .reason-list li {
+            font-size: 0.92rem;
+            color: var(--text-dark);
+            line-height: 1.5;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .reason-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--accent-green);
+            font-weight: 800;
+        }
+
+        /* 次要推薦 (備選) */
+        .alt-recommendation {
+            background: #F7F2EC;
+            border-radius: 12px;
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+        }
+
+        .alt-info strong {
+            display: block;
+            color: var(--text-dark);
+            margin-bottom: 2px;
+        }
+
+        .alt-price {
+            font-weight: 700;
+            color: var(--accent-orange);
+            white-space: nowrap;
+        }
+
+        .result-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* =========================================
+           聯絡表單區 (寫入 Google 試算表)
+           ========================================= */
+        .contact-section {
+            margin-top: 28px;
+            padding: 24px 20px;
+            background: #FFFFFF;
+            border: 2px dashed rgba(212, 155, 56, 0.5);
+            border-radius: var(--radius-md);
+        }
+
+        .contact-section h3 {
+            font-size: 1.15rem;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+            text-align: center;
+        }
+
+        .contact-subtitle {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            background: #FCF9F5;
+            border: 1px solid #DFD4C8;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-orange);
+            box-shadow: 0 0 0 3px rgba(217, 83, 47, 0.12);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .form-status {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+
+        .form-status.success {
+            display: block;
+            background: rgba(58, 125, 92, 0.12);
+            color: var(--accent-green);
+            border: 1px solid rgba(58, 125, 92, 0.3);
+        }
+
+        .form-status.error {
+            display: block;
+            background: rgba(217, 83, 47, 0.12);
+            color: var(--accent-orange);
+            border: 1px solid rgba(217, 83, 47, 0.3);
+        }
+
+        .btn-submit {
+            width: 100%;
+            max-width: none;
+            margin-top: 6px;
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 響應式微調 */
+        @media (min-width: 600px) {
+            .game-container {
+                padding: 44px 40px;
+            }
+            h1 {
+                font-size: 2.3rem;
+            }
+            .result-actions {
+                flex-direction: row;
+                justify-content: center;
+            }
+            .result-actions .btn-primary {
+                margin: 0;
+                width: auto;
+                min-width: 220px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="game-container">
+        <!-- ========================
+             畫面 1：開始畫面
+             ======================== -->
+        <section id="intro-screen" class="screen active">
+            <div class="intro-header">
+                <span class="badge">✨ 30秒互動小測驗</span>
+                <h1>找到你的<br>魔法非洲鼓靈魂</h1>
+                <p class="subtitle">
+                    想學非洲鼓卻不知道從「買鼓、教材書」還是「線上課」開始嗎？<br>
+                    敲響一下手中的非洲鼓，跟著節奏找出最適合你的學習起點！
+                </p>
+
+                <div class="drum-stage">
+                    <!-- 原生 SVG 非洲鼓 -->
+                    <svg id="hero-drum" class="interactive-drum" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="button" aria-label="點擊試敲非洲鼓">
+                        <!-- 鼓身底部 -->
+                        <path d="M72 135 L60 185 Q100 198 140 185 L128 135 Z" fill="#6E4427"/>
+                        <!-- 鼓身腰部 -->
+                        <path d="M40 65 Q52 115 72 138 L128 138 Q148 115 160 65 Z" fill="#9E5E31"/>
+                        <!-- 部落彩繪條紋 -->
+                        <path d="M52 100 Q100 112 148 100 L142 116 Q100 128 58 116 Z" fill="#D9532F"/>
+                        <path d="M55 107 L65 117 L75 108 L85 118 L95 109 L105 119 L115 109 L125 118 L135 108 L145 116" fill="none" stroke="#FBF6F0" stroke-width="3" stroke-linejoin="round"/>
+                        <!-- 鼓繩 -->
+                        <path d="M48 68 L68 134 M68 72 L80 136 M88 74 L92 136 M112 74 L108 136 M132 72 L120 136 M152 68 L132 134" stroke="#3B2618" stroke-width="2.5" stroke-linecap="round"/>
+                        <!-- 鼓面外框 -->
+                        <ellipse cx="100" cy="62" rx="64" ry="22" fill="#4E311D"/>
+                        <!-- 鼓皮 -->
+                        <ellipse cx="100" cy="60" rx="58" ry="18" fill="#F0DFC8"/>
+                        <!-- 敲擊亮面反光 -->
+                        <ellipse cx="100" cy="58" rx="40" ry="11" fill="#F8EFE1" opacity="0.7"/>
+                    </svg>
+                    <span class="drum-hint">👆 點擊鼓面試敲聽聽看（會發出鼓聲喔！）</span>
+                </div>
+
+                <button class="btn-primary" id="start-btn">
+                    開始節奏測驗 ➔
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================
+             畫面 2：測驗題目畫面
+             ======================== -->
+        <section id="quiz-screen" class="screen">
+            <div class="progress-wrapper">
+                <div class="progress-meta">
+                    <span id="progress-text">第 1 題 / 共 4 題</span>
+                    <span id="progress-percent">25%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </div>
+
+            <h2 class="question-title" id="question-title">題目載入中...</h2>
+            <div class="options-grid" id="options-grid">
+                <!-- 由 JS 動態生成選項 -->
+            </div>
+
+            <div class="nav-actions">
+                <button class="btn-secondary" id="prev-btn" style="visibility: hidden;">
+                    ← 上一題
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================
+             畫面 3：推薦結果畫面
+             ======================== -->
+        <section id="result-screen" class="screen">
+            <div class="result-header">
+                <span class="result-tag">🎉 你的專屬非洲鼓靈魂配對完成</span>
+                <h2>我們最推薦你從這組開始！</h2>
+            </div>
+
+            <div class="product-showcase">
+                <div class="sale-sticker">SALE 優惠中</div>
+                <div class="product-top">
+                    <div class="product-visual" id="res-visual">🥁</div>
+                    <div class="product-name" id="res-name">商品名稱</div>
+                    <div class="price-box">
+                        <span class="price-sale" id="res-price-sale">NT$0</span>
+                        <span class="price-original" id="res-price-orig">NT$0</span>
+                    </div>
+                </div>
+
+                <div class="reason-list">
+                    <h4>✨ 為什麼最適合你？</h4>
+                    <ul id="res-reasons">
+                        <!-- 由 JS 動態生成推薦理由 -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="alt-recommendation" id="alt-box">
+                <div class="alt-info">
+                    <span style="font-size:0.78rem; color:#8A7970;">💡 另一個也很適合你的選擇：</span>
+                    <strong id="alt-name">備選商品名稱</strong>
+                </div>
+                <span class="alt-price" id="alt-price">NT$0</span>
+            </div>
+
+            <div class="result-actions">
+                <button class="btn-primary" id="replay-sound-btn">
+                    🥁 慶祝敲鼓音效
+                </button>
+                <button class="btn-secondary" id="restart-btn">
+                    ↻ 重新測驗一次
+                </button>
+            </div>
+
+            <!-- 聯絡我表單 (送出至 Google 試算表) -->
+            <div class="contact-section">
+                <h3>💌 留下聯絡方式，領取專屬建議與優惠</h3>
+                <p class="contact-subtitle">
+                    我們已自動為您帶入測驗結果，填寫後老師將盡快與您聯繫！
+                </p>
+                <form id="contact-form">
+                    <div class="form-group">
+                        <label for="user-name">您的稱呼 *</label>
+                        <input type="text" id="user-name" class="form-control" placeholder="例如：王小明" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="user-contact">聯絡方式 (LINE ID / 電話 / Email) *</label>
+                        <input type="text" id="user-contact" class="form-control" placeholder="例如：LINE ID 或手機號碼" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="user-message">想詢問的問題或備註（選填）</label>
+                        <textarea id="user-message" class="form-control" placeholder="例如：想了解 8吋非洲鼓有沒有現貨、上課時間等..."></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary btn-submit" id="submit-btn">
+                        送出聯絡資料 ➔
+                    </button>
+                    <div id="form-status" class="form-status"></div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* =========================================
+           1. 原生 Web Audio API 合成非洲鼓音效
+           (不依賴外部音檔，點擊即可發出真實鼓聲)
+           ========================================= */
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        /**
+         * 播放非洲鼓音色
+         * @param {'bass'|'tone'|'slap'} type 音色類型
+         */
+        function playDjembeSound(type = 'tone') {
+            initAudio();
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'bass') {
+                // 低沉渾厚的 Bass 音
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(115, now);
+                osc.frequency.exponentialRampToValueAtTime(48, now + 0.25);
+                gain.gain.setValueAtTime(0.8, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now);
+                osc.stop(now + 0.36);
+            } else if (type === 'slap') {
+                // 清脆響亮的 Slap 音
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(180, now + 0.08);
+                gain.gain.setValueAtTime(0.55, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+                osc.start(now);
+                osc.stop(now + 0.13);
+            } else {
+                // 圓潤飽滿的 Tone 音
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(260, now);
+                osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
+                gain.gain.setValueAtTime(0.65, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.21);
+            }
+        }
+
+        function spawnFloatingNote(x, y, symbol = '♪') {
+            const note = document.createElement('div');
+            note.className = 'ripple-note';
+            note.textContent = symbol;
+            note.style.left = `${x}px`;
+            note.style.top = `${y}px`;
+            document.body.appendChild(note);
+            setTimeout(() => note.remove(), 700);
+        }
+
+        /* =========================================
+           2. 商品資料庫 (對應圖片中的 6 項產品)
+           ========================================= */
+        const products = {
+            starter_kit: {
+                id: 'starter_kit',
+                name: '魔法流行非洲鼓手(學習套件)。1書＋1顆the one 8吋非洲鼓',
+                priceSale: 'NT$3,280',
+                priceOrig: 'NT$3,800',
+                emoji: '🥁',
+                bg: '#FBE8E0',
+                reasons: [
+                    '一次備齊「1顆 the one 8吋非洲鼓 + 魔法流行非洲鼓手教材書」，免去挑選煩惱。',
+                    '非常適合目前手邊還沒有鼓、想立刻體驗拍打樂趣的零基礎新手。',
+                    '原價 NT$3,800，套件組合現省 NT$520，是最超值的實體入門方案。'
+                ]
+            },
+            pop_book_1: {
+                id: 'pop_book_1',
+                name: '魔法流行非洲鼓手（流行歌曲篇1）Djembe for Pop music',
+                priceSale: 'NT$378',
+                priceOrig: 'NT$420',
+                emoji: '🎵',
+                bg: '#FFF1D6',
+                reasons: [
+                    '專為流行歌曲設計的節奏教材，用非洲鼓也能輕鬆伴奏耳熟能詳的旋律。',
+                    '小預算無負擔入手，適合想先試水溫、或已經有鼓想擴充流行曲風的玩家。',
+                    '搭配清晰的編曲概念，讓練習變得像在玩遊戲一樣有趣。'
+                ]
+            },
+            bundle_4books: {
+                id: 'bundle_4books',
+                name: '魔法非洲鼓手系列(4書學習組合套裝)。',
+                priceSale: 'NT$1,326',
+                priceOrig: 'NT$1,560',
+                emoji: '📚',
+                bg: '#E3F2EA',
+                reasons: [
+                    '一次收藏完整 4 本系列教材，從基礎入門、流行歌曲到進階鼓曲一次搞定！',
+                    '系統化學習路線，不用擔心練完一本不知道下一本要練什麼。',
+                    '組合套裝現省 NT$234，最適合想扎實自學、長期進修的你。'
+                ]
+            },
+            online_36: {
+                id: 'online_36',
+                name: '魔法非洲鼓 新手入門必學36堂線上課',
+                priceSale: 'NT$8,680',
+                priceOrig: 'NT$9,800',
+                emoji: '🎓',
+                bg: '#EAE6F8',
+                reasons: [
+                    '由音樂魔法師 Jeff 趙偉竣老師親自示範，手勢、發聲與節奏細節一目了然。',
+                    '多達 36 堂完整課程，可隨時隨地反覆觀看練習，不怕跟不上進度。',
+                    '適合想獲得系統性影音指導、快速建立正確基本功的新手。'
+                ]
+            },
+            book_3: {
+                id: 'book_3',
+                name: '魔法非洲鼓手(三)-鼓曲篇',
+                priceSale: 'NT$342',
+                priceOrig: 'NT$380',
+                emoji: '🔥',
+                bg: '#E4E9F7',
+                reasons: [
+                    '屬於品味玩家系列第三冊，收錄更具挑戰性與層次感的非洲鼓曲。',
+                    '適合已經熟悉基本拍法與簡單節奏，渴望挑戰進階演出的鼓手。',
+                    '單本優惠 NT$342，輕鬆升級你的演奏曲庫！'
+                ]
+            },
+            book_2: {
+                id: 'book_2',
+                name: '魔法非洲鼓手(二)-鼓曲篇',
+                priceSale: 'NT$342',
+                priceOrig: 'NT$380',
+                emoji: '🌿',
+                bg: '#E6F5E3',
+                reasons: [
+                    '從基礎過渡到完整鼓曲的最佳橋樑，帶你感受非洲鼓多聲部的合奏魅力。',
+                    '適合已經掌握基礎敲擊、想開始練習完整曲目的進階新手。',
+                    '親民價格 NT$342，讓你的節奏感立刻大躍進。'
+                ]
+            }
+        };
+
+        /* =========================================
+           3. 測驗題目與權重計分邏輯
+           ========================================= */
+        const questions = [
+            {
+                title: '目前你手邊已經有非洲鼓了嗎？',
+                options: [
+                    {
+                        icon: '🙋',
+                        title: '還沒有鼓，完全零基礎',
+                        desc: '希望直接找到適合新手的第一顆鼓與教材',
+                        sound: 'bass',
+                        scores: { starter_kit: 5, online_36: 3, pop_book_1: 1 }
+                    },
+                    {
+                        icon: '🥁',
+                        title: '已經有鼓了，想找好教材',
+                        desc: '鼓已經準備好，現在只差好玩的樂譜或課程',
+                        sound: 'tone',
+                        scores: { pop_book_1: 3, bundle_4books: 3, book_2: 3, book_3: 3, online_36: 2 }
+                    },
+                    {
+                        icon: '👀',
+                        title: '純粹好奇，想先研究內容',
+                        desc: '先從平價教材或完整影片了解怎麼玩',
+                        sound: 'slap',
+                        scores: { pop_book_1: 4, bundle_4books: 2, online_36: 1 }
+                    }
+                ]
+            },
+            {
+                title: '你最喜歡哪一種學習非洲鼓的方式？',
+                options: [
+                    {
+                        icon: '🎬',
+                        title: '跟着老師影片慢慢練',
+                        desc: '有真人示範手勢與節奏，學起來最安心',
+                        sound: 'tone',
+                        scores: { online_36: 6, starter_kit: 1 }
+                    },
+                    {
+                        icon: '📦',
+                        title: '實物＋書籍一次開箱',
+                        desc: '喜歡摸到真正的樂器，翻著實體書邊看邊敲',
+                        sound: 'bass',
+                        scores: { starter_kit: 5, bundle_4books: 3 }
+                    },
+                    {
+                        icon: '📖',
+                        title: '自己翻譜按步就班鑽研',
+                        desc: '喜歡照自己的步調，把一本一本書徹底練熟',
+                        sound: 'slap',
+                        scores: { bundle_4books: 4, pop_book_1: 3, book_2: 3, book_3: 3 }
+                    }
+                ]
+            },
+            {
+                title: '你目前最想用非洲鼓彈出什麼樣的音樂？',
+                options: [
+                    {
+                        icon: '🎤',
+                        title: '熟悉的流行歌曲伴奏',
+                        desc: '能跟著喜歡的 Pop 音樂打節奏超有成就感！',
+                        sound: 'tone',
+                        scores: { pop_book_1: 6, starter_kit: 3 }
+                    },
+                    {
+                        icon: '🌍',
+                        title: '道地完整的非洲鼓曲',
+                        desc: '想體驗節奏交錯、充滿張力的部落鼓曲',
+                        sound: 'bass',
+                        scores: { book_2: 5, book_3: 5, bundle_4books: 3 }
+                    },
+                    {
+                        icon: '🌈',
+                        title: '什麼都想學，基礎要打穩',
+                        desc: '從零開始建立完整觀念，流行與傳統我都想要',
+                        sound: 'slap',
+                        scores: { bundle_4books: 5, online_36: 4, starter_kit: 2 }
+                    }
+                ]
+            },
+            {
+                title: '最後一題！你目前的程度與預算比較接近哪個？',
+                options: [
+                    {
+                        icon: '🌱',
+                        title: '剛入門｜小資輕盈體驗',
+                        desc: '想先用幾百元的預算買本好書試試看',
+                        sound: 'tone',
+                        scores: { pop_book_1: 5 }
+                    },
+                    {
+                        icon: '🌿',
+                        title: '有些基礎｜想練完整鼓曲',
+                        desc: '已經會基本音色，準備進入第(二)或第(三)冊',
+                        sound: 'slap',
+                        scores: { book_2: 5, book_3: 5 }
+                    },
+                    {
+                        icon: '🔥',
+                        title: '認真想學好｜一次到位',
+                        desc: '願意投資完整教材套裝、鼓具或 36 堂線上課',
+                        sound: 'bass',
+                        scores: { starter_kit: 4, bundle_4books: 4, online_36: 4 }
+                    }
+                ]
+            }
+        ];
+
+        /* =========================================
+           4. 狀態管理與 DOM 操作
+           ========================================= */
+        let currentStep = 0;
+        let userChoices = []; // 記錄每一題選的選項索引
+        let currentBestProductName = '';
+        let currentAltProductName = '';
+
+        // Google Apps Script 網頁應用程式網址
+        const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxXrgC4Iz_LI6Us0cvoZN0MxhDdizkMkKMcIuc5gl4sV-07rheBG7RpFxxWNw64wajvhg/exec';
+
+        const introScreen = document.getElementById('intro-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+
+        const heroDrum = document.getElementById('hero-drum');
+        const startBtn = document.getElementById('start-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const replaySoundBtn = document.getElementById('replay-sound-btn');
+        const contactForm = document.getElementById('contact-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const formStatus = document.getElementById('form-status');
+
+        const progressText = document.getElementById('progress-text');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressFill = document.getElementById('progress-fill');
+        const questionTitle = document.getElementById('question-title');
+        const optionsGrid = document.getElementById('options-grid');
+
+        function showScreen(screenEl) {
+            [introScreen, quizScreen, resultScreen].forEach(s => s.classList.remove('active'));
+            screenEl.classList.add('active');
+        }
+
+        // 點擊主畫面非洲鼓互動
+        const drumCycle = ['bass', 'tone', 'slap'];
+        let drumHitCount = 0;
+        heroDrum.addEventListener('click', (e) => {
+            const soundType = drumCycle[drumHitCount % drumCycle.length];
+            drumHitCount++;
+            playDjembeSound(soundType);
+
+            heroDrum.classList.remove('hit');
+            void heroDrum.offsetWidth; // 觸發重繪以重播動畫
+            heroDrum.classList.add('hit');
+
+            const symbols = ['♪', '♫', '咚!', '答!'];
+            spawnFloatingNote(e.clientX, e.clientY, symbols[Math.floor(Math.random() * symbols.length)]);
+        });
+
+        startBtn.addEventListener('click', () => {
+            playDjembeSound('tone');
+            currentStep = 0;
+            userChoices = [];
+            renderQuestion();
+            showScreen(quizScreen);
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentStep > 0) {
+                playDjembeSound('bass');
+                currentStep--;
+                renderQuestion();
+            }
+        });
+
+        restartBtn.addEventListener('click', () => {
+            playDjembeSound('tone');
+            currentStep = 0;
+            userChoices = [];
+            showScreen(introScreen);
+        });
+
+        replaySoundBtn.addEventListener('click', (e) => {
+            // 連續敲出輕快的慶祝節奏
+            playDjembeSound('bass');
+            spawnFloatingNote(e.clientX - 20, e.clientY, '♪');
+            setTimeout(() => {
+                playDjembeSound('tone');
+                spawnFloatingNote(e.clientX + 20, e.clientY - 10, '♫');
+            }, 160);
+            setTimeout(() => {
+                playDjembeSound('slap');
+                spawnFloatingNote(e.clientX, e.clientY - 20, '🎉');
+            }, 320);
+        });
+
+        function renderQuestion() {
+            const q = questions[currentStep];
+            const total = questions.length;
+            const percent = Math.round(((currentStep + 1) / total) * 100);
+
+            progressText.textContent = `第 ${currentStep + 1} 題 / 共 ${total} 題`;
+            progressPercent.textContent = `${percent}%`;
+            progressFill.style.width = `${percent}%`;
+            questionTitle.textContent = q.title;
+            prevBtn.style.visibility = currentStep === 0 ? 'hidden' : 'visible';
+
+            optionsGrid.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-card';
+                btn.innerHTML = `
+                    <div class="option-icon">${opt.icon}</div>
+                    <div class="option-content">
+                        <span class="option-title">${opt.title}</span>
+                        <span class="option-desc">${opt.desc}</span>
+                    </div>
+                `;
+                btn.addEventListener('click', () => {
+                    playDjembeSound(opt.sound);
+                    userChoices[currentStep] = idx;
+
+                    if (currentStep < questions.length - 1) {
+                        currentStep++;
+                        renderQuestion();
+                    } else {
+                        calculateAndShowResult();
+                    }
+                });
+                optionsGrid.appendChild(btn);
+            });
+        }
+
+        function calculateAndShowResult() {
+            // 初始化所有產品分數
+            const totalScores = {};
+            Object.keys(products).forEach(key => totalScores[key] = 0);
+
+            // 累加使用者各題選擇的權重
+            userChoices.forEach((choiceIdx, qIdx) => {
+                const chosenOpt = questions[qIdx].options[choiceIdx];
+                if (chosenOpt && chosenOpt.scores) {
+                    Object.entries(chosenOpt.scores).forEach(([prodKey, score]) => {
+                        totalScores[prodKey] += score;
+                    });
+                }
+            });
+
+            // 依據分數由高至低排序
+            const ranked = Object.entries(totalScores).sort((a, b) => b[1] - a[1]);
+            const bestProduct = products[ranked[0][0]];
+            const altProduct = products[ranked[1][0]];
+
+            // 渲染主要推薦結果
+            const visualEl = document.getElementById('res-visual');
+            visualEl.textContent = bestProduct.emoji;
+            visualEl.style.backgroundColor = bestProduct.bg;
+
+            document.getElementById('res-name').textContent = bestProduct.name;
+            document.getElementById('res-price-sale').textContent = bestProduct.priceSale;
+            document.getElementById('res-price-orig').textContent = bestProduct.priceOrig;
+
+            const reasonsUl = document.getElementById('res-reasons');
+            reasonsUl.innerHTML = '';
+            bestProduct.reasons.forEach(reason => {
+                const li = document.createElement('li');
+                li.textContent = reason;
+                reasonsUl.appendChild(li);
+            });
+
+            // 渲染備選推薦
+            document.getElementById('alt-name').textContent = altProduct.name;
+            document.getElementById('alt-price').textContent = altProduct.priceSale;
+
+            // 記錄推薦結果供表單送出使用，並重置表單狀態
+            currentBestProductName = bestProduct.name;
+            currentAltProductName = altProduct.name;
+            formStatus.className = 'form-status';
+            formStatus.textContent = '';
+
+            showScreen(resultScreen);
+        }
+
+        /* =========================================
+           5. 送出聯絡表單至 Google 試算表 (避開 CORS)
+           ========================================= */
+        contactForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('user-name').value.trim();
+            const contact = document.getElementById('user-contact').value.trim();
+            const message = document.getElementById('user-message').value.trim();
+
+            if (!name || !contact) {
+                formStatus.className = 'form-status error';
+                formStatus.textContent = '請填寫您的稱呼與聯絡方式喔！';
+                return;
+            }
+
+            // 整理要寫入 Google 試算表的資料欄位（與 Code.gs 欄位完全對應）
+            const payload = {
+                name: name,
+                contact: contact,
+                recommendedProduct: currentBestProductName,
+                altProduct: currentAltProductName,
+                message: message
+            };
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = '資料傳送中...';
+            formStatus.className = 'form-status';
+
+            // 若尚未設定 GAS 網址，提示開發者替換
+            if (GAS_WEB_APP_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+                setTimeout(() => {
+                    formStatus.className = 'form-status error';
+                    formStatus.textContent = '尚未填入 GAS 部署網址！請先將程式碼中的 GAS_WEB_APP_URL 替換為您的網頁應用程式網址。';
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '送出聯絡資料 ➔';
+                }, 400);
+                return;
+            }
+
+            try {
+                /*
+                 * 避開 CORS 的關鍵寫法：
+                 * 1. mode: 'no-cors'（不觸發瀏覽器跨域攔截）
+                 * 2. headers 使用 'text/plain;charset=utf-8'（屬於 Simple Request，不觸發 OPTIONS Preflight 預檢請求）
+                 */
+                await fetch(GAS_WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                playDjembeSound('tone');
+                setTimeout(() => playDjembeSound('slap'), 150);
+
+                formStatus.className = 'form-status success';
+                formStatus.textContent = '✅ 已收到您的資料！我們會盡快與您聯繫。';
+                contactForm.reset();
+            } catch (error) {
+                console.error('送出失敗:', error);
+                formStatus.className = 'form-status error';
+                formStatus.textContent = '傳送時發生網路錯誤，請稍後再試一次。';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '送出聯絡資料 ➔';
+            }
+        });
+    </script>
+</body>
+</html>
